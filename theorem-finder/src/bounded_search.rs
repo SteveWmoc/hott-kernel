@@ -428,6 +428,305 @@ pub fn search_bounded_rewrite(
     Ok(BoundedRewriteResult::NotProved { nodes_expanded })
 }
 
+/// Result of two-sided bounded rewriting.
+///
+/// Both frontiers use the same rewrite rules as the one-sided baseline.
+/// A successful derivation is checked in the original equation's orientation.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum CommonReductResult {
+    Proved {
+        proof: BoundedRewriteProof,
+        meeting_term: Term,
+        left_steps: usize,
+        right_steps: usize,
+    },
+    NotProved {
+        nodes_expanded: usize,
+    },
+}
+
+fn reverse_step(mut step: RewriteStep) -> RewriteStep {
+    std::mem::swap(&mut step.source, &mut step.target);
+    std::mem::swap(&mut step.axiom_source, &mut step.axiom_target);
+    step.forward = !step.forward;
+    step
+}
+
+/// Search both sides for a common reachable term and check the joined proof.
+///
+/// The existing direct-axiom fast path uses zero graph expansions. Unlike the
+/// historical baseline, both endpoints must satisfy the term limits and even
+/// a direct proof must fit the step limit. The node budget counts expansions
+/// across both frontiers, not the number of discovered terms or kernel work.
+/// Every returned path has at most `max_steps` edges in total. The first
+/// admissible intersection in deterministic FIFO order wins; no optimality
+/// claim is made. Unbound rewrite metavariables are still rejected.
+pub fn search_common_reduct(
+    declaration_name: &str,
+    candidate: &EquationCandidate,
+    limits: RewriteSearchLimits,
+) -> Result<CommonReductResult, BridgeError> {
+    let roots = [candidate.lhs().clone(), candidate.rhs().clone()];
+    if limits.max_steps == 0 || roots.iter().any(|term| !within_limits(term, limits)) {
+        return Ok(CommonReductResult::NotProved { nodes_expanded: 0 });
+    }
+
+    if let DirectSearchResult::Proved(proof) = search_direct_axiom(declaration_name, candidate)? {
+        return Ok(CommonReductResult::Proved {
+            proof: BoundedRewriteProof {
+                steps: 1,
+                nodes_expanded: 0,
+                dependencies: proof.dependencies().to_vec(),
+                proof_term: proof.proof_term().to_owned(),
+                checked_core_size: proof.checked_core_size(),
+            },
+            meeting_term: roots[1].clone(),
+            left_steps: 1,
+            right_steps: 0,
+        });
+    }
+
+    let mut queue = VecDeque::from([(0usize, roots[0].clone()), (1, roots[1].clone())]);
+    let mut depths = [
+        BTreeMap::from([(roots[0].clone(), 0usize)]),
+        BTreeMap::from([(roots[1].clone(), 0usize)]),
+    ];
+    let mut parents = [BTreeMap::new(), BTreeMap::new()];
+    let mut nodes_expanded = 0usize;
+
+    while let Some((side, current)) = queue.pop_front() {
+        if nodes_expanded >= limits.max_nodes {
+            break;
+        }
+
+        let depth = depths[side][&current];
+        if depth >= limits.max_steps {
+            continue;
+        }
+
+        nodes_expanded += 1;
+        let other = 1 - side;
+        for step in rewrites_at_any_subterm(&current, limits) {
+            let next = step.target.clone();
+            if depths[side].contains_key(&next) {
+                continue;
+            }
+
+            let next_depth = depth + 1;
+            depths[side].insert(next.clone(), next_depth);
+            parents[side].insert(next.clone(), (current.clone(), step));
+
+            // Subtraction avoids overflowing when caller-supplied bounds
+            // are very large. next_depth is already within max_steps.
+            if let Some(&other_depth) = depths[other].get(&next)
+                && other_depth <= limits.max_steps - next_depth
+            {
+                let mut steps = reconstruct_path(&roots[0], &next, &parents[0]);
+                let right_path = reconstruct_path(&roots[1], &next, &parents[1]);
+                let left_steps = steps.len();
+                let right_steps = right_path.len();
+                steps.extend(right_path.into_iter().rev().map(reverse_step));
+                let proof_term = render_path(candidate, &steps);
+                let core = check_candidate_with_proof(declaration_name, candidate, &proof_term)?;
+                let dependencies: BTreeSet<_> = steps.iter().map(|step| step.axiom).collect();
+
+                return Ok(CommonReductResult::Proved {
+                    proof: BoundedRewriteProof {
+                        steps: steps.len(),
+                        nodes_expanded,
+                        dependencies: dependencies.into_iter().collect(),
+                        proof_term,
+                        checked_core_size: core.len(),
+                    },
+                    meeting_term: next,
+                    left_steps,
+                    right_steps,
+                });
+            }
+
+            queue.push_back((side, next));
+        }
+    }
+
+    Ok(CommonReductResult::NotProved { nodes_expanded })
+}
+
+#[cfg(test)]
+mod common_reduct_tests {
+    use super::{
+        BoundedRewriteResult, CommonReductResult, RewriteSearchLimits, search_bounded_rewrite,
+        search_common_reduct,
+    };
+    use crate::{EquationCandidate, Term, semiring_identity_candidates, terms_up_to_depth};
+
+    fn mul(left: Term, right: Term) -> Term {
+        Term::Mul(Box::new(left), Box::new(right))
+    }
+
+    fn add(left: Term, right: Term) -> Term {
+        Term::Add(Box::new(left), Box::new(right))
+    }
+
+    fn survivor() -> EquationCandidate {
+        EquationCandidate::new(mul(Term::Var(0), Term::Zero), mul(Term::Zero, Term::Var(1)))
+            .unwrap()
+    }
+
+    #[test]
+    fn common_reduct_recovers_all_nine_survivors() {
+        let candidates = semiring_identity_candidates(&terms_up_to_depth(3, 1));
+        let limits = RewriteSearchLimits::default();
+        assert_eq!(candidates.len(), 42);
+        let mut recovered = 0;
+
+        for (index, candidate) in candidates.iter().enumerate() {
+            let baseline =
+                search_bounded_rewrite(&format!("old_{index}"), candidate, limits).unwrap();
+            let result =
+                search_common_reduct(&format!("joined_{index}"), candidate, limits).unwrap();
+            let CommonReductResult::Proved {
+                proof,
+                meeting_term,
+                left_steps,
+                right_steps,
+            } = result
+            else {
+                panic!("common-reduct search missed {candidate:?}");
+            };
+            assert_eq!(proof.steps(), left_steps + right_steps);
+            assert!(proof.steps() <= limits.max_steps);
+            assert!(proof.nodes_expanded() <= limits.max_nodes);
+            assert!(proof.checked_core_size() > 0);
+            if matches!(baseline, BoundedRewriteResult::NotProved { .. }) {
+                recovered += 1;
+                assert_eq!(meeting_term, Term::Zero);
+                assert_eq!((left_steps, right_steps), (1, 1));
+            }
+        }
+
+        assert_eq!(recovered, 9);
+    }
+
+    #[test]
+    fn joins_and_reverses_nested_paths_deterministically() {
+        let candidate = EquationCandidate::new(
+            add(mul(Term::Var(0), Term::Zero), Term::Var(2)),
+            add(mul(Term::Zero, Term::Var(1)), Term::Var(2)),
+        )
+        .unwrap();
+        let limits = RewriteSearchLimits::default();
+        let first = search_common_reduct("nested_join", &candidate, limits).unwrap();
+        let second = search_common_reduct("nested_join", &candidate, limits).unwrap();
+        assert_eq!(first, second);
+        let CommonReductResult::Proved {
+            proof,
+            meeting_term,
+            left_steps,
+            right_steps,
+        } = first
+        else {
+            panic!("expected a nested common reduct");
+        };
+        assert_eq!(meeting_term, add(Term::Zero, Term::Var(2)));
+        assert_eq!((left_steps, right_steps), (1, 1));
+        assert_eq!(proof.steps(), 2);
+        assert!(proof.checked_core_size() > 0);
+    }
+
+    #[test]
+    fn combined_step_and_expansion_budgets_are_enforced() {
+        let candidate = survivor();
+        let limits = RewriteSearchLimits::default();
+        for (max_steps, max_nodes) in [(1, 1000), (3, 0), (3, 1)] {
+            let result = search_common_reduct(
+                "bounded_join",
+                &candidate,
+                RewriteSearchLimits {
+                    max_steps,
+                    max_nodes,
+                    ..limits
+                },
+            )
+            .unwrap();
+            let CommonReductResult::NotProved { nodes_expanded } = result else {
+                panic!("combined budget was exceeded");
+            };
+            assert!(nodes_expanded <= max_nodes);
+        }
+
+        let result = search_common_reduct(
+            "exact_budget",
+            &candidate,
+            RewriteSearchLimits {
+                max_steps: 2,
+                max_nodes: 2,
+                ..limits
+            },
+        )
+        .unwrap();
+        assert!(matches!(result, CommonReductResult::Proved { .. }));
+    }
+
+    #[test]
+    fn endpoint_and_zero_step_limits_apply_to_direct_proofs() {
+        let candidate =
+            EquationCandidate::new(Term::Var(0), add(Term::Var(0), Term::Zero)).unwrap();
+        let limits = RewriteSearchLimits::default();
+        for restricted in [
+            RewriteSearchLimits {
+                max_steps: 0,
+                ..limits
+            },
+            RewriteSearchLimits {
+                max_term_size: 1,
+                ..limits
+            },
+            RewriteSearchLimits {
+                max_term_depth: 0,
+                ..limits
+            },
+        ] {
+            assert_eq!(
+                search_common_reduct("restricted_direct", &candidate, restricted).unwrap(),
+                CommonReductResult::NotProved { nodes_expanded: 0 }
+            );
+        }
+
+        let result = search_common_reduct(
+            "direct_no_expansions",
+            &candidate,
+            RewriteSearchLimits {
+                max_nodes: 0,
+                ..limits
+            },
+        )
+        .unwrap();
+        let CommonReductResult::Proved { proof, .. } = result else {
+            panic!("direct proof should not require expansions");
+        };
+        assert_eq!(proof.nodes_expanded(), 0);
+    }
+
+    #[test]
+    fn negative_examples_are_not_proved() {
+        let limits = RewriteSearchLimits::default();
+        for (lhs, rhs) in [
+            (Term::Var(0), Term::Zero),
+            (Term::Zero, Term::One),
+            (
+                mul(Term::Var(0), Term::Var(1)),
+                mul(Term::Var(1), Term::Var(0)),
+            ),
+        ] {
+            let candidate = EquationCandidate::new(lhs, rhs).unwrap();
+            assert!(matches!(
+                search_common_reduct("negative_join", &candidate, limits).unwrap(),
+                CommonReductResult::NotProved { .. }
+            ));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{BoundedRewriteResult, RewriteSearchLimits, search_bounded_rewrite};
