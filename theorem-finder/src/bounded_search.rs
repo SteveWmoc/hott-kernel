@@ -428,7 +428,6 @@ pub fn search_bounded_rewrite(
     Ok(BoundedRewriteResult::NotProved { nodes_expanded })
 }
 
-
 /// Result of two-sided bounded rewriting.
 ///
 /// Both frontiers use the same rewrite rules as the one-sided baseline.
@@ -517,32 +516,32 @@ pub fn search_common_reduct(
             depths[side].insert(next.clone(), next_depth);
             parents[side].insert(next.clone(), (current.clone(), step));
 
-            if let Some(&other_depth) = depths[other].get(&next) {
-                // Subtraction avoids overflowing when caller-supplied bounds
-                // are very large. next_depth is already within max_steps.
-                if other_depth <= limits.max_steps - next_depth {
-                    let mut steps = reconstruct_path(&roots[0], &next, &parents[0]);
-                    let right_path = reconstruct_path(&roots[1], &next, &parents[1]);
-                    let left_steps = steps.len();
-                    let right_steps = right_path.len();
-                    steps.extend(right_path.into_iter().rev().map(reverse_step));
-                    let proof_term = render_path(candidate, &steps);
-                    let core = check_candidate_with_proof(declaration_name, candidate, &proof_term)?;
-                    let dependencies: BTreeSet<_> = steps.iter().map(|step| step.axiom).collect();
+            // Subtraction avoids overflowing when caller-supplied bounds
+            // are very large. next_depth is already within max_steps.
+            if let Some(&other_depth) = depths[other].get(&next)
+                && other_depth <= limits.max_steps - next_depth
+            {
+                let mut steps = reconstruct_path(&roots[0], &next, &parents[0]);
+                let right_path = reconstruct_path(&roots[1], &next, &parents[1]);
+                let left_steps = steps.len();
+                let right_steps = right_path.len();
+                steps.extend(right_path.into_iter().rev().map(reverse_step));
+                let proof_term = render_path(candidate, &steps);
+                let core = check_candidate_with_proof(declaration_name, candidate, &proof_term)?;
+                let dependencies: BTreeSet<_> = steps.iter().map(|step| step.axiom).collect();
 
-                    return Ok(CommonReductResult::Proved {
-                        proof: BoundedRewriteProof {
-                            steps: steps.len(),
-                            nodes_expanded,
-                            dependencies: dependencies.into_iter().collect(),
-                            proof_term,
-                            checked_core_size: core.len(),
-                        },
-                        meeting_term: next,
-                        left_steps,
-                        right_steps,
-                    });
-                }
+                return Ok(CommonReductResult::Proved {
+                    proof: BoundedRewriteProof {
+                        steps: steps.len(),
+                        nodes_expanded,
+                        dependencies: dependencies.into_iter().collect(),
+                        proof_term,
+                        checked_core_size: core.len(),
+                    },
+                    meeting_term: next,
+                    left_steps,
+                    right_steps,
+                });
             }
 
             queue.push_back((side, next));
@@ -583,8 +582,8 @@ mod common_reduct_tests {
         for (index, candidate) in candidates.iter().enumerate() {
             let baseline =
                 search_bounded_rewrite(&format!("old_{index}"), candidate, limits).unwrap();
-            let result = search_common_reduct(&format!("joined_{index}"), candidate, limits)
-                .unwrap();
+            let result =
+                search_common_reduct(&format!("joined_{index}"), candidate, limits).unwrap();
             let CommonReductResult::Proved {
                 proof,
                 meeting_term,
