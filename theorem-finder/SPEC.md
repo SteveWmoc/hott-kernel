@@ -66,7 +66,16 @@ or proof generation is trusted for logical validity.
 5. Extend bounded verification with equality symmetry, transitivity, and
    congruence, using breadth-first rewriting under explicit resource bounds.
    Reconstruct every successful derivation as ordinary Surface proof terms and
-   require the kernel to accept the composed proof.
+   require the kernel to accept the composed proof. Retain the one-sided baseline
+   and compare it to two-sided FIFO search for a common reachable term. The
+   latter reverses the right-hand path and joins it to the left-hand path,
+   enforcing a combined path-length bound and shared expansion budget.
+   Keep both endpoints and intermediate terms within the size/depth limits.
+   Direct axiom matches consume one step and zero graph expansions.
+   Missing metavariable assignments are not invented. Report the meeting term,
+   path lengths, total expansions, dependencies and checked artifact size.
+   The depth-one benchmark targets 42/42 checked identities, compared to
+   15/42 direct and 33/42 one-sided; nine additional identities meet at zero.
 6. Measure whether retained discovered lemmas reduce proof-search cost on a
    held-out bounded frontier.
 7. Only after the baseline works, introduce best-first search, module selection,
