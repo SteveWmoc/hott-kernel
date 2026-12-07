@@ -7,6 +7,11 @@ are recorded here.
 
 ### Added
 
+- Extracted transported second-component paths and packaged both components;
+  proved extraction after construction and reconstruction through projections,
+  with exact foundation audits and generic computation tests. No Sigma eta
+  rule or unrestricted path equivalence is assumed.
+
 - Constructed dependent-pair paths from base and transported-fiber paths and
   proved their first-projection law, with exact foundation audits and generic
   computation tests.

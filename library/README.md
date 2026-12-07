@@ -187,3 +187,26 @@ fiber-inclusion computation for arbitrary dependent families and fiber paths,
 as well as both all-reflexivity computations. These constructions use only
 existing identity elimination, transport, function action, and dependent pairs;
 no dependent-pair eta rule or uniqueness of identity proofs is assumed.
+
+`sigma_path_snd A P z w r` extracts a path from
+`transport P (ap fst r) (snd z)` to `snd w` for arbitrary pairs `z,w`
+and `r : Id(z,w)`. It eliminates `r` and computes to `refl (snd z)` at
+reflexivity. `sigma_path_components` packages `ap fst r` and this fiber
+path in a dependent pair; its reflexivity computation returns the pair of
+reflexivity paths.
+
+`sigma_path_components_beta A P x y p u v q` proves that extraction after
+`sigma_path A P x y p u v q` returns the explicit pair `(p,q)` in the
+component-path type. The proof eliminates `p`, then `q`.
+
+`sigma_path_reconstruct_projected A P z w r` proves that constructing a path
+from the extracted components agrees with `ap repair r`, where
+`repair(t) = (fst t, snd t)`. The proof eliminates `r`. Both sides have
+endpoints `repair(z)` and `repair(w)`, not arbitrary `z` and `w`.
+
+Core v0.1 has projections but no general Sigma eliminator or pair eta rule.
+Consequently these laws do not assert an unrestricted equivalence between
+paths and component pairs: replacing `repair(t)` by `t` for arbitrary `t`,
+or eliminating arbitrary component records as explicit pairs, would need
+additional justification. No new axiom, eta rule, or kernel change is
+introduced here. Generic regressions pin all four reflexivity computations.

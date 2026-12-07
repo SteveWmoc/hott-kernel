@@ -5033,3 +5033,453 @@
                         (ref u))
                       (ref v))
                     (ref q)))))))))))
+
+; Extract the transported second-component path by based identity elimination.
+(transparent sigma_path_snd
+  (pi A
+    (universe 0)
+    (pi P
+      (pi point (ref A) (universe 0))
+      (pi z
+        (sigma point (ref A) (app (ref P) (ref point)))
+        (pi w
+          (sigma point (ref A) (app (ref P) (ref point)))
+          (pi r
+            (id (sigma point (ref A) (app (ref P) (ref point))) (ref z) (ref w))
+            (id
+              (app (ref P) (fst (ref w)))
+              (app
+                (app
+                  (app
+                    (app (app (app (ref transport) (ref A)) (ref P)) (fst (ref z)))
+                    (fst (ref w)))
+                  (app
+                    (app
+                      (app
+                        (app
+                          (app
+                            (app (ref ap) (sigma point (ref A) (app (ref P) (ref point))))
+                            (ref A))
+                          (lam value (fst (ref value))))
+                        (ref z))
+                      (ref w))
+                    (ref r)))
+                (snd (ref z)))
+              (snd (ref w))))))))
+  (lam A
+    (lam P
+      (lam z
+        (lam w
+          (lam r
+            (j
+              (sigma point (ref A) (app (ref P) (ref point)))
+              (ref z)
+              (ann
+                (lam endpoint
+                  (lam path
+                    (id
+                      (app (ref P) (fst (ref endpoint)))
+                      (app
+                        (app
+                          (app
+                            (app (app (app (ref transport) (ref A)) (ref P)) (fst (ref z)))
+                            (fst (ref endpoint)))
+                          (app
+                            (app
+                              (app
+                                (app
+                                  (app
+                                    (app
+                                      (ref ap)
+                                      (sigma point (ref A) (app (ref P) (ref point))))
+                                    (ref A))
+                                  (lam value (fst (ref value))))
+                                (ref z))
+                              (ref endpoint))
+                            (ref path)))
+                        (snd (ref z)))
+                      (snd (ref endpoint)))))
+                (pi endpoint
+                  (sigma point (ref A) (app (ref P) (ref point)))
+                  (pi path
+                    (id (sigma point (ref A) (app (ref P) (ref point))) (ref z) (ref endpoint))
+                    (universe 0))))
+              (refl (snd (ref z)))
+              (ref w)
+              (ref r))))))))
+
+; Package the first and second component paths.
+(transparent sigma_path_components
+  (pi A
+    (universe 0)
+    (pi P
+      (pi point (ref A) (universe 0))
+      (pi z
+        (sigma point (ref A) (app (ref P) (ref point)))
+        (pi w
+          (sigma point (ref A) (app (ref P) (ref point)))
+          (pi r
+            (id (sigma point (ref A) (app (ref P) (ref point))) (ref z) (ref w))
+            (sigma basepath
+              (id (ref A) (fst (ref z)) (fst (ref w)))
+              (id
+                (app (ref P) (fst (ref w)))
+                (app
+                  (app
+                    (app
+                      (app (app (app (ref transport) (ref A)) (ref P)) (fst (ref z)))
+                      (fst (ref w)))
+                    (ref basepath))
+                  (snd (ref z)))
+                (snd (ref w)))))))))
+  (lam A
+    (lam P
+      (lam z
+        (lam w
+          (lam r
+            (pair
+              (app
+                (app
+                  (app
+                    (app
+                      (app
+                        (app (ref ap) (sigma point (ref A) (app (ref P) (ref point))))
+                        (ref A))
+                      (lam value (fst (ref value))))
+                    (ref z))
+                  (ref w))
+                (ref r))
+              (app
+                (app (app (app (app (ref sigma_path_snd) (ref A)) (ref P)) (ref z)) (ref w))
+                (ref r)))))))))
+
+; Extraction after construction returns the explicit component pair.
+(transparent sigma_path_components_beta
+  (pi A
+    (universe 0)
+    (pi P
+      (pi point (ref A) (universe 0))
+      (pi x
+        (ref A)
+        (pi y
+          (ref A)
+          (pi p
+            (id (ref A) (ref x) (ref y))
+            (pi u
+              (app (ref P) (ref x))
+              (pi v
+                (app (ref P) (ref y))
+                (pi q
+                  (id
+                    (app (ref P) (ref y))
+                    (app
+                      (app
+                        (app (app (app (app (ref transport) (ref A)) (ref P)) (ref x)) (ref y))
+                        (ref p))
+                      (ref u))
+                    (ref v))
+                  (id
+                    (sigma basepath
+                      (id (ref A) (ref x) (ref y))
+                      (id
+                        (app (ref P) (ref y))
+                        (app
+                          (app
+                            (app
+                              (app (app (app (ref transport) (ref A)) (ref P)) (ref x))
+                              (ref y))
+                            (ref basepath))
+                          (ref u))
+                        (ref v)))
+                    (app
+                      (app
+                        (app
+                          (app (app (ref sigma_path_components) (ref A)) (ref P))
+                          (pair (ref x) (ref u)))
+                        (pair (ref y) (ref v)))
+                      (app
+                        (app
+                          (app
+                            (app
+                              (app
+                                (app (app (app (ref sigma_path) (ref A)) (ref P)) (ref x))
+                                (ref y))
+                              (ref p))
+                            (ref u))
+                          (ref v))
+                        (ref q)))
+                    (pair (ref p) (ref q)))))))))))
+  (lam A
+    (lam P
+      (lam x
+        (lam y
+          (lam p
+            (lam u
+              (lam v
+                (lam q
+                  (app
+                    (app
+                      (app
+                        (j
+                          (ref A)
+                          (ref x)
+                          (ann
+                            (lam endpoint
+                              (lam path
+                                (pi u
+                                  (app (ref P) (ref x))
+                                  (pi v
+                                    (app (ref P) (ref endpoint))
+                                    (pi q
+                                      (id
+                                        (app (ref P) (ref endpoint))
+                                        (app
+                                          (app
+                                            (app
+                                              (app
+                                                (app (app (ref transport) (ref A)) (ref P))
+                                                (ref x))
+                                              (ref endpoint))
+                                            (ref path))
+                                          (ref u))
+                                        (ref v))
+                                      (id
+                                        (sigma basepath
+                                          (id (ref A) (ref x) (ref endpoint))
+                                          (id
+                                            (app (ref P) (ref endpoint))
+                                            (app
+                                              (app
+                                                (app
+                                                  (app
+                                                    (app (app (ref transport) (ref A)) (ref P))
+                                                    (ref x))
+                                                  (ref endpoint))
+                                                (ref basepath))
+                                              (ref u))
+                                            (ref v)))
+                                        (app
+                                          (app
+                                            (app
+                                              (app
+                                                (app (ref sigma_path_components) (ref A))
+                                                (ref P))
+                                              (pair (ref x) (ref u)))
+                                            (pair (ref endpoint) (ref v)))
+                                          (app
+                                            (app
+                                              (app
+                                                (app
+                                                  (app
+                                                    (app
+                                                      (app
+                                                        (app (ref sigma_path) (ref A))
+                                                        (ref P))
+                                                      (ref x))
+                                                    (ref endpoint))
+                                                  (ref path))
+                                                (ref u))
+                                              (ref v))
+                                            (ref q)))
+                                        (pair (ref path) (ref q))))))))
+                            (pi endpoint
+                              (ref A)
+                              (pi path (id (ref A) (ref x) (ref endpoint)) (universe 0))))
+                          (lam u
+                            (lam v
+                              (lam q
+                                (j
+                                  (app (ref P) (ref x))
+                                  (ref u)
+                                  (ann
+                                    (lam endpoint
+                                      (lam path
+                                        (id
+                                          (sigma basepath
+                                            (id (ref A) (ref x) (ref x))
+                                            (id
+                                              (app (ref P) (ref x))
+                                              (app
+                                                (app
+                                                  (app
+                                                    (app
+                                                      (app
+                                                        (app (ref transport) (ref A))
+                                                        (ref P))
+                                                      (ref x))
+                                                    (ref x))
+                                                  (ref basepath))
+                                                (ref u))
+                                              (ref endpoint)))
+                                          (app
+                                            (app
+                                              (app
+                                                (app
+                                                  (app (ref sigma_path_components) (ref A))
+                                                  (ref P))
+                                                (pair (ref x) (ref u)))
+                                              (pair (ref x) (ref endpoint)))
+                                            (app
+                                              (app
+                                                (app
+                                                  (app
+                                                    (app
+                                                      (app
+                                                        (app
+                                                          (app (ref sigma_path) (ref A))
+                                                          (ref P))
+                                                        (ref x))
+                                                      (ref x))
+                                                    (refl (ref x)))
+                                                  (ref u))
+                                                (ref endpoint))
+                                              (ref path)))
+                                          (pair (refl (ref x)) (ref path)))))
+                                    (pi endpoint
+                                      (app (ref P) (ref x))
+                                      (pi path
+                                        (id (app (ref P) (ref x)) (ref u) (ref endpoint))
+                                        (universe 0))))
+                                  (refl
+                                    (ann
+                                      (pair (refl (ref x)) (refl (ref u)))
+                                      (sigma basepath
+                                        (id (ref A) (ref x) (ref x))
+                                        (id
+                                          (app (ref P) (ref x))
+                                          (app
+                                            (app
+                                              (app
+                                                (app
+                                                  (app (app (ref transport) (ref A)) (ref P))
+                                                  (ref x))
+                                                (ref x))
+                                              (ref basepath))
+                                            (ref u))
+                                          (ref u)))))
+                                  (ref v)
+                                  (ref q)))))
+                          (ref y)
+                          (ref p))
+                        (ref u))
+                      (ref v))
+                    (ref q)))))))))))
+
+; Reconstruction agrees with action of the projection-and-repair map.
+; No Sigma eta rule is assumed: this is not an unrestricted inverse law.
+(transparent sigma_path_reconstruct_projected
+  (pi A
+    (universe 0)
+    (pi P
+      (pi point (ref A) (universe 0))
+      (pi z
+        (sigma point (ref A) (app (ref P) (ref point)))
+        (pi w
+          (sigma point (ref A) (app (ref P) (ref point)))
+          (pi r
+            (id (sigma point (ref A) (app (ref P) (ref point))) (ref z) (ref w))
+            (id
+              (id
+                (sigma point (ref A) (app (ref P) (ref point)))
+                (pair (fst (ref z)) (snd (ref z)))
+                (pair (fst (ref w)) (snd (ref w))))
+              (app
+                (app
+                  (app
+                    (app
+                      (app
+                        (app (app (app (ref sigma_path) (ref A)) (ref P)) (fst (ref z)))
+                        (fst (ref w)))
+                      (app
+                        (app
+                          (app
+                            (app
+                              (app
+                                (app (ref ap) (sigma point (ref A) (app (ref P) (ref point))))
+                                (ref A))
+                              (lam value (fst (ref value))))
+                            (ref z))
+                          (ref w))
+                        (ref r)))
+                    (snd (ref z)))
+                  (snd (ref w)))
+                (app
+                  (app (app (app (app (ref sigma_path_snd) (ref A)) (ref P)) (ref z)) (ref w))
+                  (ref r)))
+              (app
+                (app
+                  (app
+                    (app
+                      (app
+                        (app (ref ap) (sigma point (ref A) (app (ref P) (ref point))))
+                        (sigma point (ref A) (app (ref P) (ref point))))
+                      (lam value (pair (fst (ref value)) (snd (ref value)))))
+                    (ref z))
+                  (ref w))
+                (ref r))))))))
+  (lam A
+    (lam P
+      (lam z
+        (lam w
+          (lam r
+            (j
+              (sigma point (ref A) (app (ref P) (ref point)))
+              (ref z)
+              (ann
+                (lam endpoint
+                  (lam path
+                    (id
+                      (id
+                        (sigma point (ref A) (app (ref P) (ref point)))
+                        (pair (fst (ref z)) (snd (ref z)))
+                        (pair (fst (ref endpoint)) (snd (ref endpoint))))
+                      (app
+                        (app
+                          (app
+                            (app
+                              (app
+                                (app (app (app (ref sigma_path) (ref A)) (ref P)) (fst (ref z)))
+                                (fst (ref endpoint)))
+                              (app
+                                (app
+                                  (app
+                                    (app
+                                      (app
+                                        (app
+                                          (ref ap)
+                                          (sigma point (ref A) (app (ref P) (ref point))))
+                                        (ref A))
+                                      (lam value (fst (ref value))))
+                                    (ref z))
+                                  (ref endpoint))
+                                (ref path)))
+                            (snd (ref z)))
+                          (snd (ref endpoint)))
+                        (app
+                          (app
+                            (app (app (app (ref sigma_path_snd) (ref A)) (ref P)) (ref z))
+                            (ref endpoint))
+                          (ref path)))
+                      (app
+                        (app
+                          (app
+                            (app
+                              (app
+                                (app (ref ap) (sigma point (ref A) (app (ref P) (ref point))))
+                                (sigma point (ref A) (app (ref P) (ref point))))
+                              (lam value (pair (fst (ref value)) (snd (ref value)))))
+                            (ref z))
+                          (ref endpoint))
+                        (ref path)))))
+                (pi endpoint
+                  (sigma point (ref A) (app (ref P) (ref point)))
+                  (pi path
+                    (id (sigma point (ref A) (app (ref P) (ref point))) (ref z) (ref endpoint))
+                    (universe 0))))
+              (refl
+                (refl
+                  (ann
+                    (pair (fst (ref z)) (snd (ref z)))
+                    (sigma point (ref A) (app (ref P) (ref point))))))
+              (ref w)
+              (ref r))))))))
