@@ -11,7 +11,7 @@ fn path_algebra_u0_checks_without_postulates_or_extensions() {
     let audit = check_and_extract_audit(&mut module).expect("checked path library must audit");
 
     let declarations = audit.declarations();
-    assert_eq!(declarations.len(), 51);
+    assert_eq!(declarations.len(), 55);
 
     let inverse = &declarations[0];
     assert_eq!(inverse.display_name(), "path_inverse");
@@ -1161,6 +1161,46 @@ fn path_algebra_u0_checks_without_postulates_or_extensions() {
         assert_eq!(foundation.declarations(), &[6, 8, 49]);
         assert!(foundation.extensions().is_empty());
         assert!(foundation.postulates().is_empty());
+    }
+    for (index, name, direct, transitive) in [
+        (51, "sigma_path_snd", &[6, 8][..], &[6, 8][..]),
+        (
+            52,
+            "sigma_path_components",
+            &[6, 8, 51][..],
+            &[6, 8, 51][..],
+        ),
+        (
+            53,
+            "sigma_path_components_beta",
+            &[6, 49, 52][..],
+            &[6, 8, 49, 51, 52][..],
+        ),
+        (
+            54,
+            "sigma_path_reconstruct_projected",
+            &[8, 49, 51][..],
+            &[6, 8, 49, 51][..],
+        ),
+    ] {
+        let declaration = &declarations[index];
+        assert_eq!(declaration.display_name(), name);
+        assert_eq!(declaration.kind(), AuditDeclarationKind::Transparent);
+        assert_eq!(declaration.direct().declarations(), direct);
+        assert_eq!(declaration.transitive().declarations(), transitive);
+        for foundation in [declaration.direct(), declaration.transitive()] {
+            assert_eq!(
+                foundation.kernel_features(),
+                &[
+                    KernelFeature::Identity,
+                    KernelFeature::Pi,
+                    KernelFeature::Sigma,
+                    KernelFeature::Universe
+                ]
+            );
+            assert!(foundation.extensions().is_empty());
+            assert!(foundation.postulates().is_empty());
+        }
     }
 }
 
@@ -4086,4 +4126,251 @@ fn dependent_pair_paths_compute_at_reflexive_components() {
     );
     compile_and_check_surface(source.as_bytes())
         .expect("dependent pair paths must compute by fiber inclusion and project correctly");
+}
+
+#[test]
+fn dependent_pair_path_components_and_projected_reconstruction_compute() {
+    let source = concat!(
+        include_str!("../library/path-u0.surface"),
+        r#"
+(transparent sigma_path_snd_refl
+  (pi A
+    (universe 0)
+    (pi P
+      (pi point (ref A) (universe 0))
+      (pi z
+        (sigma point (ref A) (app (ref P) (ref point)))
+        (id
+          (id
+            (app (ref P) (fst (ref z)))
+            (app
+              (app
+                (app
+                  (app (app (app (ref transport) (ref A)) (ref P)) (fst (ref z)))
+                  (fst (ref z)))
+                (app
+                  (app
+                    (app
+                      (app
+                        (app
+                          (app (ref ap) (sigma point (ref A) (app (ref P) (ref point))))
+                          (ref A))
+                        (lam value (fst (ref value))))
+                      (ref z))
+                    (ref z))
+                  (refl (ref z))))
+              (snd (ref z)))
+            (snd (ref z)))
+          (app
+            (app (app (app (app (ref sigma_path_snd) (ref A)) (ref P)) (ref z)) (ref z))
+            (refl (ref z)))
+          (refl (snd (ref z)))))))
+  (lam A (lam P (lam z (refl (refl (snd (ref z))))))))
+
+(transparent sigma_path_components_refl
+  (pi A
+    (universe 0)
+    (pi P
+      (pi point (ref A) (universe 0))
+      (pi z
+        (sigma point (ref A) (app (ref P) (ref point)))
+        (id
+          (sigma basepath
+            (id (ref A) (fst (ref z)) (fst (ref z)))
+            (id
+              (app (ref P) (fst (ref z)))
+              (app
+                (app
+                  (app
+                    (app (app (app (ref transport) (ref A)) (ref P)) (fst (ref z)))
+                    (fst (ref z)))
+                  (ref basepath))
+                (snd (ref z)))
+              (snd (ref z))))
+          (app
+            (app (app (app (app (ref sigma_path_components) (ref A)) (ref P)) (ref z)) (ref z))
+            (refl (ref z)))
+          (ann
+            (pair (refl (fst (ref z))) (refl (snd (ref z))))
+            (sigma basepath
+              (id (ref A) (fst (ref z)) (fst (ref z)))
+              (id
+                (app (ref P) (fst (ref z)))
+                (app
+                  (app
+                    (app
+                      (app (app (app (ref transport) (ref A)) (ref P)) (fst (ref z)))
+                      (fst (ref z)))
+                    (ref basepath))
+                  (snd (ref z)))
+                (snd (ref z)))))))))
+  (lam A
+    (lam P
+      (lam z
+        (refl
+          (ann
+            (pair (refl (fst (ref z))) (refl (snd (ref z))))
+            (sigma basepath
+              (id (ref A) (fst (ref z)) (fst (ref z)))
+              (id
+                (app (ref P) (fst (ref z)))
+                (app
+                  (app
+                    (app
+                      (app (app (app (ref transport) (ref A)) (ref P)) (fst (ref z)))
+                      (fst (ref z)))
+                    (ref basepath))
+                  (snd (ref z)))
+                (snd (ref z))))))))))
+
+(transparent sigma_path_components_beta_refl
+  (pi A
+    (universe 0)
+    (pi P
+      (pi point (ref A) (universe 0))
+      (pi x
+        (ref A)
+        (pi u
+          (app (ref P) (ref x))
+          (id
+            (id
+              (sigma basepath
+                (id (ref A) (ref x) (ref x))
+                (id
+                  (app (ref P) (ref x))
+                  (app
+                    (app
+                      (app (app (app (app (ref transport) (ref A)) (ref P)) (ref x)) (ref x))
+                      (ref basepath))
+                    (ref u))
+                  (ref u)))
+              (app
+                (app
+                  (app
+                    (app (app (ref sigma_path_components) (ref A)) (ref P))
+                    (pair (ref x) (ref u)))
+                  (pair (ref x) (ref u)))
+                (app
+                  (app
+                    (app
+                      (app
+                        (app (app (app (app (ref sigma_path) (ref A)) (ref P)) (ref x)) (ref x))
+                        (refl (ref x)))
+                      (ref u))
+                    (ref u))
+                  (refl (ref u))))
+              (pair (refl (ref x)) (refl (ref u))))
+            (app
+              (app
+                (app
+                  (app
+                    (app
+                      (app (app (app (ref sigma_path_components_beta) (ref A)) (ref P)) (ref x))
+                      (ref x))
+                    (refl (ref x)))
+                  (ref u))
+                (ref u))
+              (refl (ref u)))
+            (refl
+              (ann
+                (pair (refl (ref x)) (refl (ref u)))
+                (sigma basepath
+                  (id (ref A) (ref x) (ref x))
+                  (id
+                    (app (ref P) (ref x))
+                    (app
+                      (app
+                        (app (app (app (app (ref transport) (ref A)) (ref P)) (ref x)) (ref x))
+                        (ref basepath))
+                      (ref u))
+                    (ref u))))))))))
+  (lam A
+    (lam P
+      (lam x
+        (lam u
+          (refl
+            (refl
+              (ann
+                (pair (refl (ref x)) (refl (ref u)))
+                (sigma basepath
+                  (id (ref A) (ref x) (ref x))
+                  (id
+                    (app (ref P) (ref x))
+                    (app
+                      (app
+                        (app (app (app (app (ref transport) (ref A)) (ref P)) (ref x)) (ref x))
+                        (ref basepath))
+                      (ref u))
+                    (ref u)))))))))))
+
+(transparent sigma_path_reconstruct_projected_refl
+  (pi A
+    (universe 0)
+    (pi P
+      (pi point (ref A) (universe 0))
+      (pi z
+        (sigma point (ref A) (app (ref P) (ref point)))
+        (id
+          (id
+            (id
+              (sigma point (ref A) (app (ref P) (ref point)))
+              (pair (fst (ref z)) (snd (ref z)))
+              (pair (fst (ref z)) (snd (ref z))))
+            (app
+              (app
+                (app
+                  (app
+                    (app
+                      (app (app (app (ref sigma_path) (ref A)) (ref P)) (fst (ref z)))
+                      (fst (ref z)))
+                    (app
+                      (app
+                        (app
+                          (app
+                            (app
+                              (app (ref ap) (sigma point (ref A) (app (ref P) (ref point))))
+                              (ref A))
+                            (lam value (fst (ref value))))
+                          (ref z))
+                        (ref z))
+                      (refl (ref z))))
+                  (snd (ref z)))
+                (snd (ref z)))
+              (app
+                (app (app (app (app (ref sigma_path_snd) (ref A)) (ref P)) (ref z)) (ref z))
+                (refl (ref z))))
+            (app
+              (app
+                (app
+                  (app
+                    (app
+                      (app (ref ap) (sigma point (ref A) (app (ref P) (ref point))))
+                      (sigma point (ref A) (app (ref P) (ref point))))
+                    (lam value (pair (fst (ref value)) (snd (ref value)))))
+                  (ref z))
+                (ref z))
+              (refl (ref z))))
+          (app
+            (app
+              (app (app (app (ref sigma_path_reconstruct_projected) (ref A)) (ref P)) (ref z))
+              (ref z))
+            (refl (ref z)))
+          (refl
+            (refl
+              (ann
+                (pair (fst (ref z)) (snd (ref z)))
+                (sigma point (ref A) (app (ref P) (ref point))))))))))
+  (lam A
+    (lam P
+      (lam z
+        (refl
+          (refl
+            (refl
+              (ann
+                (pair (fst (ref z)) (snd (ref z)))
+                (sigma point (ref A) (app (ref P) (ref point)))))))))))
+"#
+    );
+    compile_and_check_surface(source.as_bytes())
+        .expect("dependent pair path extraction and reconstruction must compute at reflexivity");
 }

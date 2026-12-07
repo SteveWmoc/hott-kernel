@@ -69,6 +69,10 @@ Chosen quasi-inverse data converts to half-adjoint data by adjusting its
 retraction and deriving triangle coherence from naturality and path algebra.
 Paths between dependent pairs are constructed from a base path and a path
 in the transported fiber; their first projection recovers the supplied base path.
+A path also yields both component paths, and extraction after construction
+recovers the explicitly supplied component pair. Reconstruction of an arbitrary
+path agrees with action of the projection-and-repair map, without assuming a
+Sigma eta rule or asserting an unrestricted equivalence.
 Chosen quasi-inverse data packages an inverse map and both pointwise homotopy
 laws, with a constructor, projections, and the identity example. This data is
 not asserted to be a proposition or used as a definition of `isEquiv`.
