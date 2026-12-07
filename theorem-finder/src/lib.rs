@@ -14,7 +14,8 @@ pub mod search;
 pub mod term;
 
 pub use bounded_search::{
-    BoundedRewriteProof, BoundedRewriteResult, RewriteSearchLimits, search_bounded_rewrite,
+    BoundedRewriteProof, BoundedRewriteResult, CommonReductResult, RewriteSearchLimits,
+    search_bounded_rewrite, search_common_reduct,
 };
 pub use candidate::{CandidateCounts, EquationCandidate, NormalizedEquationCandidate};
 pub use generate::{
