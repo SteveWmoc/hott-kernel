@@ -1164,7 +1164,12 @@ fn path_algebra_u0_checks_without_postulates_or_extensions() {
     }
     for (index, name, direct, transitive) in [
         (51, "sigma_path_snd", &[6, 8][..], &[6, 8][..]),
-        (52, "sigma_path_components", &[6, 8, 51][..], &[6, 8, 51][..]),
+        (
+            52,
+            "sigma_path_components",
+            &[6, 8, 51][..],
+            &[6, 8, 51][..],
+        ),
         (
             53,
             "sigma_path_components_beta",
