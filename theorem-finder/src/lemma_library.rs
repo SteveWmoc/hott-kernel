@@ -189,8 +189,7 @@ mod tests {
         let mut library = LemmaLibrary::default();
         let limits = RewriteSearchLimits::default();
         assert_eq!(library.discover(&left_identity(0), limits).unwrap(), Some(0));
-        let second =
-            EquationCandidate::new(Term::Var(0), mul(Term::One, Term::Var(0))).unwrap();
+        let second = EquationCandidate::new(Term::Var(0), mul(Term::One, Term::Var(0))).unwrap();
         assert_eq!(library.discover(&second, limits).unwrap(), Some(1));
 
         let compound = mul(Term::Var(3), Term::Var(8));
@@ -228,6 +227,62 @@ mod tests {
             proof.checked_core_size()
         );
         assert!(crate::check_candidate_with_proof("reuse", &goal, proof.proof_term()).is_err());
+    }
+
+    #[test]
+    fn composes_two_uses_and_preserves_empty_library_baseline() {
+        let mut library = LemmaLibrary::default();
+        let limits = RewriteSearchLimits {
+            max_steps: 2,
+            ..RewriteSearchLimits::default()
+        };
+        assert_eq!(library.discover(&left_identity(0), limits).unwrap(), Some(0));
+        let goal = EquationCandidate::new(
+            mul(Term::Var(0), Term::Var(1)),
+            mul(add(Term::Zero, Term::Var(0)), add(Term::Zero, Term::Var(1))),
+        )
+        .unwrap();
+        let baseline = search_common_reduct("control", &goal, limits).unwrap();
+        assert_eq!(
+            search_with_lemmas("control", &goal, limits, &LemmaLibrary::default()).unwrap(),
+            baseline
+        );
+        assert!(matches!(baseline, CommonReductResult::NotProved { .. }));
+
+        let result = search_with_lemmas("two_uses", &goal, limits, &library).unwrap();
+        let CommonReductResult::Proved { proof, .. } = result else {
+            panic!("two independent lemma applications should suffice");
+        };
+        assert_eq!(proof.steps(), 2);
+        assert_eq!(proof.lemma_uses().get("retained_lemma_0"), Some(&2));
+        assert!(proof.proof_term().contains("(ref eq_trans)"));
+    }
+
+    #[test]
+    fn lemma_patterns_preserve_repeated_variables() {
+        let mut library = LemmaLibrary::default();
+        let limits = RewriteSearchLimits::default();
+        let variable = Term::Var(7);
+        let lemma = EquationCandidate::new(
+            mul(variable.clone(), variable.clone()),
+            mul(variable.clone(), add(Term::Zero, variable)),
+        )
+        .unwrap();
+        assert_eq!(library.discover(&lemma, limits).unwrap(), Some(0));
+        let (lhs, _, arity) = library.lemmas()[0].specification();
+        assert_eq!(arity, 1);
+        let mut substitution = vec![None; arity];
+        assert!(!crate::search::match_pattern(
+            &lhs,
+            &mul(Term::Var(1), Term::Var(2)),
+            &mut substitution
+        ));
+        let mut substitution = vec![None; arity];
+        assert!(crate::search::match_pattern(
+            &lhs,
+            &mul(Term::Var(2), Term::Var(2)),
+            &mut substitution
+        ));
     }
 
     #[test]
