@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::{
-    BridgeError, DIRECT_AXIOMS, DirectSearchResult, EquationCandidate, SemiringAxiom, Term,
-    check_candidate_with_proof,
+    BridgeError, DIRECT_AXIOMS, DirectSearchResult, EquationCandidate, LemmaLibrary, SemiringAxiom,
+    Term, check_candidate_with_library, check_candidate_with_proof,
     kernel_bridge::{render_candidate_term, render_open_axiom_application, wrap_candidate_lambdas},
     search::{Pattern, match_pattern, search_direct_axiom},
 };
@@ -37,13 +37,35 @@ enum ContextFrame {
     MulRight { left: Term },
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum RewriteRule {
+    Axiom(SemiringAxiom),
+    Lemma(usize),
+}
+
+impl RewriteRule {
+    fn specification(self, library: &LemmaLibrary) -> (Pattern, Pattern, usize) {
+        match self {
+            Self::Axiom(axiom) => axiom.specification(),
+            Self::Lemma(index) => library.lemmas()[index].specification(),
+        }
+    }
+
+    fn name(self, library: &LemmaLibrary) -> &str {
+        match self {
+            Self::Axiom(axiom) => axiom.name(),
+            Self::Lemma(index) => library.lemmas()[index].name(),
+        }
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 struct RewriteStep {
     source: Term,
     target: Term,
     axiom_source: Term,
     axiom_target: Term,
-    axiom: SemiringAxiom,
+    rule: RewriteRule,
     arguments: Vec<Term>,
     forward: bool,
     context: Vec<ContextFrame>,
@@ -65,11 +87,15 @@ fn instantiate_pattern(pattern: &Pattern, substitution: &[Option<Term>]) -> Opti
     }
 }
 
-fn root_rewrites(term: &Term) -> Vec<RewriteStep> {
+fn root_rewrites(term: &Term, library: &LemmaLibrary) -> Vec<RewriteStep> {
     let mut rewrites = Vec::new();
 
-    for axiom in DIRECT_AXIOMS {
-        let (lhs, rhs, arity) = axiom.specification();
+    let rules = DIRECT_AXIOMS
+        .into_iter()
+        .map(RewriteRule::Axiom)
+        .chain((0..library.lemmas().len()).map(RewriteRule::Lemma));
+    for rule in rules {
+        let (lhs, rhs, arity) = rule.specification(library);
 
         for forward in [true, false] {
             let (source_pattern, target_pattern) =
@@ -96,7 +122,7 @@ fn root_rewrites(term: &Term) -> Vec<RewriteStep> {
                 target: target.clone(),
                 axiom_source: term.clone(),
                 axiom_target: target,
-                axiom,
+                rule,
                 arguments,
                 forward,
                 context: Vec::new(),
@@ -111,10 +137,14 @@ fn within_limits(term: &Term, limits: RewriteSearchLimits) -> bool {
     term.size() <= limits.max_term_size && term.depth() <= limits.max_term_depth
 }
 
-fn rewrites_at_any_subterm(term: &Term, limits: RewriteSearchLimits) -> Vec<RewriteStep> {
+fn rewrites_at_any_subterm(
+    term: &Term,
+    limits: RewriteSearchLimits,
+    library: &LemmaLibrary,
+) -> Vec<RewriteStep> {
     let mut by_target = BTreeMap::new();
 
-    for step in root_rewrites(term) {
+    for step in root_rewrites(term, library) {
         if within_limits(&step.target, limits) {
             by_target.entry(step.target.clone()).or_insert(step);
         }
@@ -122,7 +152,7 @@ fn rewrites_at_any_subterm(term: &Term, limits: RewriteSearchLimits) -> Vec<Rewr
 
     match term {
         Term::Add(left, right) => {
-            for mut step in rewrites_at_any_subterm(left, limits) {
+            for mut step in rewrites_at_any_subterm(left, limits, library) {
                 let source = Term::Add(Box::new(step.source.clone()), right.clone());
                 let target = Term::Add(Box::new(step.target.clone()), right.clone());
                 if within_limits(&target, limits) {
@@ -135,7 +165,7 @@ fn rewrites_at_any_subterm(term: &Term, limits: RewriteSearchLimits) -> Vec<Rewr
                 }
             }
 
-            for mut step in rewrites_at_any_subterm(right, limits) {
+            for mut step in rewrites_at_any_subterm(right, limits, library) {
                 let source = Term::Add(left.clone(), Box::new(step.source.clone()));
                 let target = Term::Add(left.clone(), Box::new(step.target.clone()));
                 if within_limits(&target, limits) {
@@ -149,7 +179,7 @@ fn rewrites_at_any_subterm(term: &Term, limits: RewriteSearchLimits) -> Vec<Rewr
             }
         }
         Term::Mul(left, right) => {
-            for mut step in rewrites_at_any_subterm(left, limits) {
+            for mut step in rewrites_at_any_subterm(left, limits, library) {
                 let source = Term::Mul(Box::new(step.source.clone()), right.clone());
                 let target = Term::Mul(Box::new(step.target.clone()), right.clone());
                 if within_limits(&target, limits) {
@@ -162,7 +192,7 @@ fn rewrites_at_any_subterm(term: &Term, limits: RewriteSearchLimits) -> Vec<Rewr
                 }
             }
 
-            for mut step in rewrites_at_any_subterm(right, limits) {
+            for mut step in rewrites_at_any_subterm(right, limits, library) {
                 let source = Term::Mul(left.clone(), Box::new(step.source.clone()));
                 let target = Term::Mul(left.clone(), Box::new(step.target.clone()));
                 if within_limits(&target, limits) {
@@ -261,8 +291,12 @@ fn render_congruence(
     (outer_source, outer_target, lifted)
 }
 
-fn render_step(candidate: &EquationCandidate, step: &RewriteStep) -> String {
-    let raw = render_open_axiom_application(candidate, step.axiom.name(), &step.arguments);
+fn render_step(
+    candidate: &EquationCandidate,
+    step: &RewriteStep,
+    library: &LemmaLibrary,
+) -> String {
+    let raw = render_open_axiom_application(candidate, step.rule.name(library), &step.arguments);
     let mut source = step.axiom_source.clone();
     let mut target = step.axiom_target.clone();
     let mut proof = if step.forward {
@@ -303,20 +337,45 @@ fn reconstruct_path(
     reversed
 }
 
-fn render_path(candidate: &EquationCandidate, steps: &[RewriteStep]) -> String {
+fn render_path(
+    candidate: &EquationCandidate,
+    steps: &[RewriteStep],
+    library: &LemmaLibrary,
+) -> String {
     let first = steps.first().expect("successful rewrite path is nonempty");
-    let mut proof = render_step(candidate, first);
+    let mut proof = render_step(candidate, first, library);
     let source = first.source.clone();
     let mut middle = first.target.clone();
 
     for step in &steps[1..] {
         debug_assert_eq!(middle, step.source);
-        let next_proof = render_step(candidate, step);
+        let next_proof = render_step(candidate, step, library);
         proof = render_transitivity(candidate, &source, &middle, &step.target, proof, next_proof);
         middle = step.target.clone();
     }
 
     wrap_candidate_lambdas(candidate, proof)
+}
+
+fn path_dependencies(
+    steps: &[RewriteStep],
+    library: &LemmaLibrary,
+) -> (Vec<SemiringAxiom>, BTreeMap<String, usize>) {
+    let mut axioms = BTreeSet::new();
+    let mut lemma_uses = BTreeMap::new();
+    for step in steps {
+        match step.rule {
+            RewriteRule::Axiom(axiom) => {
+                axioms.insert(axiom);
+            }
+            RewriteRule::Lemma(index) => {
+                let lemma = &library.lemmas()[index];
+                axioms.extend(lemma.dependencies().iter().copied());
+                *lemma_uses.entry(lemma.name().to_owned()).or_insert(0) += 1;
+            }
+        }
+    }
+    (axioms.into_iter().collect(), lemma_uses)
 }
 
 /// A kernel-checked proof found by bounded multi-step rewriting.
@@ -325,6 +384,7 @@ pub struct BoundedRewriteProof {
     steps: usize,
     nodes_expanded: usize,
     dependencies: Vec<SemiringAxiom>,
+    lemma_uses: BTreeMap<String, usize>,
     proof_term: String,
     checked_core_size: usize,
 }
@@ -343,6 +403,12 @@ impl BoundedRewriteProof {
     #[must_use]
     pub fn dependencies(&self) -> &[SemiringAxiom] {
         &self.dependencies
+    }
+
+    /// Retained lemma applications on the successful path, by declaration name.
+    #[must_use]
+    pub const fn lemma_uses(&self) -> &BTreeMap<String, usize> {
+        &self.lemma_uses
     }
 
     #[must_use]
@@ -379,11 +445,13 @@ pub fn search_bounded_rewrite(
             steps: 1,
             nodes_expanded: 0,
             dependencies: proof.dependencies().to_vec(),
+            lemma_uses: BTreeMap::new(),
             proof_term: proof.proof_term().to_owned(),
             checked_core_size: proof.checked_core_size(),
         }));
     }
 
+    let library = &LemmaLibrary::default();
     let start = candidate.lhs().clone();
     let goal = candidate.rhs().clone();
     let mut queue = VecDeque::from([(start.clone(), 0usize)]);
@@ -398,7 +466,7 @@ pub fn search_bounded_rewrite(
 
         nodes_expanded += 1;
 
-        for step in rewrites_at_any_subterm(&current, limits) {
+        for step in rewrites_at_any_subterm(&current, limits, library) {
             let next = step.target.clone();
             if !seen.insert(next.clone()) {
                 continue;
@@ -408,14 +476,15 @@ pub fn search_bounded_rewrite(
 
             if next == goal {
                 let steps = reconstruct_path(&start, &goal, &parents);
-                let proof_term = render_path(candidate, &steps);
+                let proof_term = render_path(candidate, &steps, library);
                 let core = check_candidate_with_proof(declaration_name, candidate, &proof_term)?;
-                let dependencies: BTreeSet<_> = steps.iter().map(|step| step.axiom).collect();
+                let (dependencies, lemma_uses) = path_dependencies(&steps, library);
 
                 return Ok(BoundedRewriteResult::Proved(BoundedRewriteProof {
                     steps: steps.len(),
                     nodes_expanded,
-                    dependencies: dependencies.into_iter().collect(),
+                    dependencies,
+                    lemma_uses,
                     proof_term,
                     checked_core_size: core.len(),
                 }));
@@ -466,19 +535,48 @@ pub fn search_common_reduct(
     candidate: &EquationCandidate,
     limits: RewriteSearchLimits,
 ) -> Result<CommonReductResult, BridgeError> {
+    search_with_lemmas(
+        declaration_name,
+        candidate,
+        limits,
+        &LemmaLibrary::default(),
+    )
+}
+
+/// Two-sided search over the base axioms and independently checked lemmas.
+///
+/// Uses the same bounds, frontier ordering and reconstruction as the baseline.
+/// Axioms win ties between identical rewrite targets; retained lemmas are
+/// considered in insertion order. A lemma application counts as one graph
+/// edge, not as one primitive axiom application. Dependencies include the
+/// underlying axioms of every used lemma. The full library is rechecked with
+/// the final proof, even if the direct-axiom fast path succeeds.
+pub fn search_with_lemmas(
+    declaration_name: &str,
+    candidate: &EquationCandidate,
+    limits: RewriteSearchLimits,
+    library: &LemmaLibrary,
+) -> Result<CommonReductResult, BridgeError> {
     let roots = [candidate.lhs().clone(), candidate.rhs().clone()];
     if limits.max_steps == 0 || roots.iter().any(|term| !within_limits(term, limits)) {
         return Ok(CommonReductResult::NotProved { nodes_expanded: 0 });
     }
 
     if let DirectSearchResult::Proved(proof) = search_direct_axiom(declaration_name, candidate)? {
+        let checked_core_size = if library.lemmas().is_empty() {
+            proof.checked_core_size()
+        } else {
+            check_candidate_with_library(declaration_name, candidate, proof.proof_term(), library)?
+                .len()
+        };
         return Ok(CommonReductResult::Proved {
             proof: BoundedRewriteProof {
                 steps: 1,
                 nodes_expanded: 0,
                 dependencies: proof.dependencies().to_vec(),
+                lemma_uses: BTreeMap::new(),
                 proof_term: proof.proof_term().to_owned(),
-                checked_core_size: proof.checked_core_size(),
+                checked_core_size,
             },
             meeting_term: roots[1].clone(),
             left_steps: 1,
@@ -506,7 +604,7 @@ pub fn search_common_reduct(
 
         nodes_expanded += 1;
         let other = 1 - side;
-        for step in rewrites_at_any_subterm(&current, limits) {
+        for step in rewrites_at_any_subterm(&current, limits, library) {
             let next = step.target.clone();
             if depths[side].contains_key(&next) {
                 continue;
@@ -526,15 +624,21 @@ pub fn search_common_reduct(
                 let left_steps = steps.len();
                 let right_steps = right_path.len();
                 steps.extend(right_path.into_iter().rev().map(reverse_step));
-                let proof_term = render_path(candidate, &steps);
-                let core = check_candidate_with_proof(declaration_name, candidate, &proof_term)?;
-                let dependencies: BTreeSet<_> = steps.iter().map(|step| step.axiom).collect();
+                let proof_term = render_path(candidate, &steps, library);
+                let core = check_candidate_with_library(
+                    declaration_name,
+                    candidate,
+                    &proof_term,
+                    library,
+                )?;
+                let (dependencies, lemma_uses) = path_dependencies(&steps, library);
 
                 return Ok(CommonReductResult::Proved {
                     proof: BoundedRewriteProof {
                         steps: steps.len(),
                         nodes_expanded,
-                        dependencies: dependencies.into_iter().collect(),
+                        dependencies,
+                        lemma_uses,
                         proof_term,
                         checked_core_size: core.len(),
                     },
