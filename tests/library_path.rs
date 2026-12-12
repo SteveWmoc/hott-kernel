@@ -1264,7 +1264,11 @@ fn path_algebra_u0_checks_without_postulates_or_extensions() {
     assert_eq!(declaration.kind(), AuditDeclarationKind::Transparent);
     assert_eq!(
         declaration.direct().kernel_features(),
-        &[KernelFeature::Pi, KernelFeature::Sigma, KernelFeature::Universe]
+        &[
+            KernelFeature::Pi,
+            KernelFeature::Sigma,
+            KernelFeature::Universe
+        ]
     );
     assert_eq!(
         declaration.transitive().kernel_features(),
@@ -1344,7 +1348,11 @@ fn path_algebra_u0_checks_without_postulates_or_extensions() {
     assert_eq!(declaration.kind(), AuditDeclarationKind::Transparent);
     assert_eq!(
         declaration.direct().kernel_features(),
-        &[KernelFeature::Identity, KernelFeature::Pi, KernelFeature::Universe]
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Universe
+        ]
     );
     assert_eq!(
         declaration.transitive().kernel_features(),
@@ -1367,7 +1375,11 @@ fn path_algebra_u0_checks_without_postulates_or_extensions() {
     assert_eq!(declaration.kind(), AuditDeclarationKind::Transparent);
     assert_eq!(
         declaration.direct().kernel_features(),
-        &[KernelFeature::Identity, KernelFeature::Pi, KernelFeature::Universe]
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Universe
+        ]
     );
     assert_eq!(
         declaration.transitive().kernel_features(),
@@ -1379,7 +1391,10 @@ fn path_algebra_u0_checks_without_postulates_or_extensions() {
         ]
     );
     assert_eq!(declaration.direct().declarations(), &[14, 55, 57, 58, 60]);
-    assert_eq!(declaration.transitive().declarations(), &[0, 2, 14, 55, 57, 58, 60]);
+    assert_eq!(
+        declaration.transitive().declarations(),
+        &[0, 2, 14, 55, 57, 58, 60]
+    );
     for foundation in [declaration.direct(), declaration.transitive()] {
         assert!(foundation.extensions().is_empty());
         assert!(foundation.postulates().is_empty());
@@ -1390,7 +1405,11 @@ fn path_algebra_u0_checks_without_postulates_or_extensions() {
     assert_eq!(declaration.kind(), AuditDeclarationKind::Transparent);
     assert_eq!(
         declaration.direct().kernel_features(),
-        &[KernelFeature::Identity, KernelFeature::Pi, KernelFeature::Universe]
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Universe
+        ]
     );
     assert_eq!(
         declaration.transitive().kernel_features(),
@@ -1402,7 +1421,10 @@ fn path_algebra_u0_checks_without_postulates_or_extensions() {
         ]
     );
     assert_eq!(declaration.direct().declarations(), &[55, 56, 60, 61]);
-    assert_eq!(declaration.transitive().declarations(), &[0, 2, 14, 55, 56, 57, 58, 60, 61]);
+    assert_eq!(
+        declaration.transitive().declarations(),
+        &[0, 2, 14, 55, 56, 57, 58, 60, 61]
+    );
     for foundation in [declaration.direct(), declaration.transitive()] {
         assert!(foundation.extensions().is_empty());
         assert!(foundation.postulates().is_empty());
