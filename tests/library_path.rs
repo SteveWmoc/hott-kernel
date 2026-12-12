@@ -11,7 +11,7 @@ fn path_algebra_u0_checks_without_postulates_or_extensions() {
     let audit = check_and_extract_audit(&mut module).expect("checked path library must audit");
 
     let declarations = audit.declarations();
-    assert_eq!(declarations.len(), 55);
+    assert_eq!(declarations.len(), 63);
 
     let inverse = &declarations[0];
     assert_eq!(inverse.display_name(), "path_inverse");
@@ -1201,6 +1201,233 @@ fn path_algebra_u0_checks_without_postulates_or_extensions() {
             assert!(foundation.extensions().is_empty());
             assert!(foundation.postulates().is_empty());
         }
+    }
+
+    let declaration = &declarations[55];
+    assert_eq!(declaration.display_name(), "is_contr");
+    assert_eq!(declaration.kind(), AuditDeclarationKind::Transparent);
+    assert_eq!(
+        declaration.direct().kernel_features(),
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Sigma,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(
+        declaration.transitive().kernel_features(),
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Sigma,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(declaration.direct().declarations(), &[]);
+    assert_eq!(declaration.transitive().declarations(), &[]);
+    for foundation in [declaration.direct(), declaration.transitive()] {
+        assert!(foundation.extensions().is_empty());
+        assert!(foundation.postulates().is_empty());
+    }
+
+    let declaration = &declarations[56];
+    assert_eq!(declaration.display_name(), "contr_intro");
+    assert_eq!(declaration.kind(), AuditDeclarationKind::Transparent);
+    assert_eq!(
+        declaration.direct().kernel_features(),
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Sigma,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(
+        declaration.transitive().kernel_features(),
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Sigma,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(declaration.direct().declarations(), &[55]);
+    assert_eq!(declaration.transitive().declarations(), &[55]);
+    for foundation in [declaration.direct(), declaration.transitive()] {
+        assert!(foundation.extensions().is_empty());
+        assert!(foundation.postulates().is_empty());
+    }
+
+    let declaration = &declarations[57];
+    assert_eq!(declaration.display_name(), "contr_center");
+    assert_eq!(declaration.kind(), AuditDeclarationKind::Transparent);
+    assert_eq!(
+        declaration.direct().kernel_features(),
+        &[
+            KernelFeature::Pi,
+            KernelFeature::Sigma,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(
+        declaration.transitive().kernel_features(),
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Sigma,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(declaration.direct().declarations(), &[55]);
+    assert_eq!(declaration.transitive().declarations(), &[55]);
+    for foundation in [declaration.direct(), declaration.transitive()] {
+        assert!(foundation.extensions().is_empty());
+        assert!(foundation.postulates().is_empty());
+    }
+
+    let declaration = &declarations[58];
+    assert_eq!(declaration.display_name(), "contr_contraction");
+    assert_eq!(declaration.kind(), AuditDeclarationKind::Transparent);
+    assert_eq!(
+        declaration.direct().kernel_features(),
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Sigma,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(
+        declaration.transitive().kernel_features(),
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Sigma,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(declaration.direct().declarations(), &[55, 57]);
+    assert_eq!(declaration.transitive().declarations(), &[55, 57]);
+    for foundation in [declaration.direct(), declaration.transitive()] {
+        assert!(foundation.extensions().is_empty());
+        assert!(foundation.postulates().is_empty());
+    }
+
+    let declaration = &declarations[59];
+    assert_eq!(declaration.display_name(), "unit_is_contr");
+    assert_eq!(declaration.kind(), AuditDeclarationKind::Transparent);
+    assert_eq!(
+        declaration.direct().kernel_features(),
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Unit,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(
+        declaration.transitive().kernel_features(),
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Sigma,
+            KernelFeature::Unit,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(declaration.direct().declarations(), &[55, 56]);
+    assert_eq!(declaration.transitive().declarations(), &[55, 56]);
+    for foundation in [declaration.direct(), declaration.transitive()] {
+        assert!(foundation.extensions().is_empty());
+        assert!(foundation.postulates().is_empty());
+    }
+
+    let declaration = &declarations[60];
+    assert_eq!(declaration.display_name(), "contr_path");
+    assert_eq!(declaration.kind(), AuditDeclarationKind::Transparent);
+    assert_eq!(
+        declaration.direct().kernel_features(),
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(
+        declaration.transitive().kernel_features(),
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Sigma,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(declaration.direct().declarations(), &[0, 2, 55, 57, 58]);
+    assert_eq!(declaration.transitive().declarations(), &[0, 2, 55, 57, 58]);
+    for foundation in [declaration.direct(), declaration.transitive()] {
+        assert!(foundation.extensions().is_empty());
+        assert!(foundation.postulates().is_empty());
+    }
+
+    let declaration = &declarations[61];
+    assert_eq!(declaration.display_name(), "contr_path_to");
+    assert_eq!(declaration.kind(), AuditDeclarationKind::Transparent);
+    assert_eq!(
+        declaration.direct().kernel_features(),
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(
+        declaration.transitive().kernel_features(),
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Sigma,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(declaration.direct().declarations(), &[14, 55, 57, 58, 60]);
+    assert_eq!(
+        declaration.transitive().declarations(),
+        &[0, 2, 14, 55, 57, 58, 60]
+    );
+    for foundation in [declaration.direct(), declaration.transitive()] {
+        assert!(foundation.extensions().is_empty());
+        assert!(foundation.postulates().is_empty());
+    }
+
+    let declaration = &declarations[62];
+    assert_eq!(declaration.display_name(), "contr_identity_type");
+    assert_eq!(declaration.kind(), AuditDeclarationKind::Transparent);
+    assert_eq!(
+        declaration.direct().kernel_features(),
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(
+        declaration.transitive().kernel_features(),
+        &[
+            KernelFeature::Identity,
+            KernelFeature::Pi,
+            KernelFeature::Sigma,
+            KernelFeature::Universe
+        ]
+    );
+    assert_eq!(declaration.direct().declarations(), &[55, 56, 60, 61]);
+    assert_eq!(
+        declaration.transitive().declarations(),
+        &[0, 2, 14, 55, 56, 57, 58, 60, 61]
+    );
+    for foundation in [declaration.direct(), declaration.transitive()] {
+        assert!(foundation.extensions().is_empty());
+        assert!(foundation.postulates().is_empty());
     }
 }
 
@@ -4373,4 +4600,208 @@ fn dependent_pair_path_components_and_projected_reconstruction_compute() {
     );
     compile_and_check_surface(source.as_bytes())
         .expect("dependent pair path extraction and reconstruction must compute at reflexivity");
+}
+
+#[test]
+fn contractible_types_and_identity_types_compute() {
+    let source = concat!(
+        include_str!("../library/path-u0.surface"),
+        r#"
+(transparent contr_intro_center_computes
+  (pi A
+    (universe 0)
+    (pi center
+      (ref A)
+      (pi contraction
+        (pi point (ref A) (id (ref A) (ref center) (ref point)))
+        (id
+          (ref A)
+          (app
+            (app (ref contr_center) (ref A))
+            (app (app (app (ref contr_intro) (ref A)) (ref center)) (ref contraction)))
+          (ref center)))))
+  (lam A (lam center (lam contraction (refl (ref center))))))
+
+(transparent contr_intro_contraction_computes
+  (pi A
+    (universe 0)
+    (pi center
+      (ref A)
+      (pi contraction
+        (pi point (ref A) (id (ref A) (ref center) (ref point)))
+        (pi point
+          (ref A)
+          (id
+            (id (ref A) (ref center) (ref point))
+            (app
+              (app
+                (app (ref contr_contraction) (ref A))
+                (app (app (app (ref contr_intro) (ref A)) (ref center)) (ref contraction)))
+              (ref point))
+            (app (ref contraction) (ref point)))))))
+  (lam A
+    (lam center (lam contraction (lam point (refl (app (ref contraction) (ref point))))))))
+
+(transparent unit_contr_center_computes
+  (id unit (app (app (ref contr_center) unit) (ref unit_is_contr)) star)
+  (refl star))
+
+(transparent unit_contr_contraction_computes
+  (id
+    (id unit star star)
+    (app (app (app (ref contr_contraction) unit) (ref unit_is_contr)) star)
+    (refl star))
+  (refl (refl star)))
+
+(transparent contr_path_formula_computes
+  (pi A
+    (universe 0)
+    (pi witness
+      (app (ref is_contr) (ref A))
+      (pi x
+        (ref A)
+        (pi y
+          (ref A)
+          (id
+            (id (ref A) (ref x) (ref y))
+            (app (app (app (app (ref contr_path) (ref A)) (ref witness)) (ref x)) (ref y))
+            (app
+              (app
+                (app
+                  (app
+                    (app (app (ref path_concat) (ref A)) (ref x))
+                    (app (app (ref contr_center) (ref A)) (ref witness)))
+                  (ref y))
+                (app
+                  (app
+                    (app
+                      (app (ref path_inverse) (ref A))
+                      (app (app (ref contr_center) (ref A)) (ref witness)))
+                    (ref x))
+                  (app (app (app (ref contr_contraction) (ref A)) (ref witness)) (ref x))))
+              (app (app (app (ref contr_contraction) (ref A)) (ref witness)) (ref y))))))))
+  (lam A
+    (lam witness
+      (lam x
+        (lam y
+          (refl
+            (app (app (app (app (ref contr_path) (ref A)) (ref witness)) (ref x)) (ref y))))))))
+
+(transparent contr_path_to_reflexivity_computes
+  (pi A
+    (universe 0)
+    (pi witness
+      (app (ref is_contr) (ref A))
+      (pi x
+        (ref A)
+        (id
+          (id
+            (id (ref A) (ref x) (ref x))
+            (app (app (app (app (ref contr_path) (ref A)) (ref witness)) (ref x)) (ref x))
+            (refl (ref x)))
+          (app
+            (app (app (app (app (ref contr_path_to) (ref A)) (ref witness)) (ref x)) (ref x))
+            (refl (ref x)))
+          (app
+            (app
+              (app
+                (app (ref path_concat_inverse_left) (ref A))
+                (app (app (ref contr_center) (ref A)) (ref witness)))
+              (ref x))
+            (app (app (app (ref contr_contraction) (ref A)) (ref witness)) (ref x)))))))
+  (lam A
+    (lam witness
+      (lam x
+        (refl
+          (app
+            (app
+              (app
+                (app (ref path_concat_inverse_left) (ref A))
+                (app (app (ref contr_center) (ref A)) (ref witness)))
+              (ref x))
+            (app (app (app (ref contr_contraction) (ref A)) (ref witness)) (ref x))))))))
+
+(transparent contr_identity_center_computes
+  (pi A
+    (universe 0)
+    (pi witness
+      (app (ref is_contr) (ref A))
+      (pi x
+        (ref A)
+        (pi y
+          (ref A)
+          (id
+            (id (ref A) (ref x) (ref y))
+            (app
+              (app (ref contr_center) (id (ref A) (ref x) (ref y)))
+              (app
+                (app (app (app (ref contr_identity_type) (ref A)) (ref witness)) (ref x))
+                (ref y)))
+            (app (app (app (app (ref contr_path) (ref A)) (ref witness)) (ref x)) (ref y)))))))
+  (lam A
+    (lam witness
+      (lam x
+        (lam y
+          (refl
+            (app (app (app (app (ref contr_path) (ref A)) (ref witness)) (ref x)) (ref y))))))))
+
+(transparent contr_identity_contraction_computes
+  (pi A
+    (universe 0)
+    (pi witness
+      (app (ref is_contr) (ref A))
+      (pi x
+        (ref A)
+        (pi y
+          (ref A)
+          (pi p
+            (id (ref A) (ref x) (ref y))
+            (id
+              (id
+                (id (ref A) (ref x) (ref y))
+                (app (app (app (app (ref contr_path) (ref A)) (ref witness)) (ref x)) (ref y))
+                (ref p))
+              (app
+                (app
+                  (app (ref contr_contraction) (id (ref A) (ref x) (ref y)))
+                  (app
+                    (app (app (app (ref contr_identity_type) (ref A)) (ref witness)) (ref x))
+                    (ref y)))
+                (ref p))
+              (app
+                (app
+                  (app (app (app (ref contr_path_to) (ref A)) (ref witness)) (ref x))
+                  (ref y))
+                (ref p))))))))
+  (lam A
+    (lam witness
+      (lam x
+        (lam y
+          (lam p
+            (refl
+              (app
+                (app
+                  (app (app (app (ref contr_path_to) (ref A)) (ref witness)) (ref x))
+                  (ref y))
+                (ref p)))))))))
+
+(transparent unit_contr_path_computes
+  (id
+    (id unit star star)
+    (app (app (app (app (ref contr_path) unit) (ref unit_is_contr)) star) star)
+    (refl star))
+  (refl (refl star)))
+
+(transparent unit_contr_path_to_computes
+  (id
+    (id (id unit star star) (refl star) (refl star))
+    (app
+      (app (app (app (app (ref contr_path_to) unit) (ref unit_is_contr)) star) star)
+      (refl star))
+    (refl (refl star)))
+  (refl (refl (refl star))))
+"#
+    );
+    compile_and_check_surface(source.as_bytes())
+        .expect("contractibility data and identity type contractions must compute");
 }

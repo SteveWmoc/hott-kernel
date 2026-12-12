@@ -210,3 +210,29 @@ paths and component pairs: replacing `repair(t)` by `t` for arbitrary `t`,
 or eliminating arbitrary component records as explicit pairs, would need
 additional justification. No new axiom, eta rule, or kernel change is
 introduced here. Generic regressions pin all four reflexivity computations.
+
+## Contractible types
+
+`is_contr A` is `Σ center:A, Π point:A, Id_A(center,point)` at universe
+zero. `contr_intro A center contraction` constructs this data;
+`contr_center A witness` and `contr_contraction A witness` extract its
+fields. Constructor projections compute judgmentally. `unit_is_contr`
+contracts the unit type to `star` using its dependent eliminator.
+
+For `witness : is_contr A`, write `c` for its center and `h(x)` for the
+contraction from `c` to `x`. `contr_path A witness x y` is the canonical
+path `h(x)⁻¹ · h(y)` from `x` to `y`.
+`contr_path_to A witness x y p` proves that this canonical path equals
+an arbitrary `p : Id_A(x,y)`. It eliminates `p` based at `x`; at
+reflexivity the branch is exactly `path_concat_inverse_left A c x (h(x))`.
+Thus `contr_identity_type A witness x y` packages contractibility of
+`Id_A(x,y)` with that canonical path as center and `contr_path_to` as
+contraction. This proves uniqueness of paths within a contractible type,
+not a global uniqueness-of-identity-proofs rule.
+
+These constructions use no function extensionality, Sigma eta, new
+postulates, or extensions. We do not claim that the type `is_contr A`
+itself is a proposition in frozen Core v0.1. Generic computation regressions
+pin constructor projections, the canonical path formula, the reflexive
+branch of the path contraction, both identity-type witness projections,
+and the unit example at reflexivity.
