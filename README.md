@@ -73,6 +73,10 @@ A path also yields both component paths, and extraction after construction
 recovers the explicitly supplied component pair. Reconstruction of an arbitrary
 path agrees with action of the projection-and-repair map, without assuming a
 Sigma eta rule or asserting an unrestricted equivalence.
+Contractibility at universe zero is defined as a chosen center with paths from
+that center to every point. The unit type is contractible, and a contractible
+type has contractible identity types, by a canonical path through the center
+and based path induction.
 Chosen quasi-inverse data packages an inverse map and both pointwise homotopy
 laws, with a constructor, projections, and the identity example. This data is
 not asserted to be a proposition or used as a definition of `isEquiv`.

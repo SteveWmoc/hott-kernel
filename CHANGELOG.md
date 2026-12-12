@@ -7,6 +7,11 @@ are recorded here.
 
 ### Added
 
+- Defined universe-zero contractibility with explicit constructor and
+  projections, proved contractibility of unit and of identity types in a
+  contractible type, and added exact foundation audits and generic
+  computation tests, without function extensionality or Sigma eta.
+
 - Extracted transported second-component paths and packaged both components;
   proved extraction after construction and reconstruction through projections,
   with exact foundation audits and generic computation tests. No Sigma eta

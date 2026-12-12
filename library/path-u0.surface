@@ -5483,3 +5483,139 @@
                     (sigma point (ref A) (app (ref P) (ref point))))))
               (ref w)
               (ref r))))))))
+
+; Contractibility is chosen center and paths from the center.
+(transparent is_contr
+  (pi A (universe 0) (universe 0))
+  (lam A (sigma center (ref A) (pi point (ref A) (id (ref A) (ref center) (ref point))))))
+
+; Package explicit contraction data.
+(transparent contr_intro
+  (pi A
+    (universe 0)
+    (pi center
+      (ref A)
+      (pi contraction
+        (pi point (ref A) (id (ref A) (ref center) (ref point)))
+        (app (ref is_contr) (ref A)))))
+  (lam A (lam center (lam contraction (pair (ref center) (ref contraction))))))
+
+; Extract the chosen center.
+(transparent contr_center
+  (pi A (universe 0) (pi witness (app (ref is_contr) (ref A)) (ref A)))
+  (lam A (lam witness (fst (ref witness)))))
+
+; Extract the pointwise contraction, without function eta.
+(transparent contr_contraction
+  (pi A
+    (universe 0)
+    (pi witness
+      (app (ref is_contr) (ref A))
+      (pi point
+        (ref A)
+        (id (ref A) (app (app (ref contr_center) (ref A)) (ref witness)) (ref point)))))
+  (lam A (lam witness (snd (ref witness)))))
+
+; The unit type contracts by unit elimination.
+(transparent unit_is_contr
+  (app (ref is_contr) unit)
+  (app
+    (app (app (ref contr_intro) unit) star)
+    (lam point
+      (unit-elim
+        (ann (lam endpoint (id unit star (ref endpoint))) (pi endpoint unit (universe 0)))
+        (refl star)
+        (ref point)))))
+
+; Join two points via the chosen center.
+(transparent contr_path
+  (pi A
+    (universe 0)
+    (pi witness
+      (app (ref is_contr) (ref A))
+      (pi x (ref A) (pi y (ref A) (id (ref A) (ref x) (ref y))))))
+  (lam A
+    (lam witness
+      (lam x
+        (lam y
+          (app
+            (app
+              (app
+                (app
+                  (app (app (ref path_concat) (ref A)) (ref x))
+                  (app (app (ref contr_center) (ref A)) (ref witness)))
+                (ref y))
+              (app
+                (app
+                  (app
+                    (app (ref path_inverse) (ref A))
+                    (app (app (ref contr_center) (ref A)) (ref witness)))
+                  (ref x))
+                (app (app (app (ref contr_contraction) (ref A)) (ref witness)) (ref x))))
+            (app (app (app (ref contr_contraction) (ref A)) (ref witness)) (ref y))))))))
+
+; Every path equals the canonical path, by J on the supplied path.
+(transparent contr_path_to
+  (pi A
+    (universe 0)
+    (pi witness
+      (app (ref is_contr) (ref A))
+      (pi x
+        (ref A)
+        (pi y
+          (ref A)
+          (pi p
+            (id (ref A) (ref x) (ref y))
+            (id
+              (id (ref A) (ref x) (ref y))
+              (app (app (app (app (ref contr_path) (ref A)) (ref witness)) (ref x)) (ref y))
+              (ref p)))))))
+  (lam A
+    (lam witness
+      (lam x
+        (lam y
+          (lam p
+            (j
+              (ref A)
+              (ref x)
+              (ann
+                (lam endpoint
+                  (lam q
+                    (id
+                      (id (ref A) (ref x) (ref endpoint))
+                      (app
+                        (app (app (app (ref contr_path) (ref A)) (ref witness)) (ref x))
+                        (ref endpoint))
+                      (ref q))))
+                (pi endpoint (ref A) (pi q (id (ref A) (ref x) (ref endpoint)) (universe 0))))
+              (app
+                (app
+                  (app
+                    (app (ref path_concat_inverse_left) (ref A))
+                    (app (app (ref contr_center) (ref A)) (ref witness)))
+                  (ref x))
+                (app (app (app (ref contr_contraction) (ref A)) (ref witness)) (ref x)))
+              (ref y)
+              (ref p))))))))
+
+; Every identity type of a contractible type is contractible.
+(transparent contr_identity_type
+  (pi A
+    (universe 0)
+    (pi witness
+      (app (ref is_contr) (ref A))
+      (pi x (ref A) (pi y (ref A) (app (ref is_contr) (id (ref A) (ref x) (ref y)))))))
+  (lam A
+    (lam witness
+      (lam x
+        (lam y
+          (app
+            (app
+              (app (ref contr_intro) (id (ref A) (ref x) (ref y)))
+              (app (app (app (app (ref contr_path) (ref A)) (ref witness)) (ref x)) (ref y)))
+            (lam p
+              (app
+                (app
+                  (app (app (app (ref contr_path_to) (ref A)) (ref witness)) (ref x))
+                  (ref y))
+                (ref p)))))))))
