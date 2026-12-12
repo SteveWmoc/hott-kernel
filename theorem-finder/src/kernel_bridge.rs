@@ -8,7 +8,7 @@ use std::{
     fmt,
 };
 
-use crate::{EquationCandidate, Term};
+use crate::{EquationCandidate, LemmaLibrary, Term};
 
 pub use hott_kernel as kernel;
 
@@ -233,6 +233,64 @@ pub fn check_candidate_with_proof(
     Ok(kernel::compile_and_check_surface(
         semiring_source_with(&declaration).as_bytes(),
     )?)
+}
+
+/// Checks a candidate with an append-only library of transparent discoveries.
+///
+/// Each appended declaration is independently parsed against the fixed base
+/// using the existing single-declaration guard. The combined module must have
+/// exactly the expected transparent suffix in insertion order. The entire
+/// module, including every retained proof, is then checked by the kernel.
+/// No caller-supplied library source or additional postulates are accepted.
+pub fn check_candidate_with_library(
+    declaration_name: &str,
+    candidate: &EquationCandidate,
+    proof_term: &str,
+    library: &LemmaLibrary,
+) -> Result<Vec<u8>, BridgeError> {
+    if library.lemmas().is_empty() {
+        return check_candidate_with_proof(declaration_name, candidate, proof_term);
+    }
+
+    let final_declaration = render_transparent_candidate(declaration_name, candidate, proof_term)?;
+    let mut source = SEMIRING_SURFACE.to_owned();
+    let mut names = Vec::new();
+    for lemma in library.lemmas() {
+        if declaration_name == lemma.name() {
+            return Err(BridgeError::InvalidDeclarationName);
+        }
+        let declaration =
+            render_transparent_candidate(lemma.name(), lemma.candidate(), lemma.proof_term())?;
+        source.push('\n');
+        source.push_str(&declaration);
+        names.push(lemma.name());
+    }
+    source.push('\n');
+    source.push_str(&final_declaration);
+    names.push(declaration_name);
+
+    let base = kernel::parse_surface(SEMIRING_SURFACE.as_bytes())
+        .map_err(|_| BridgeError::InvalidGeneratedDeclaration)?;
+    let module = kernel::parse_surface(source.as_bytes())
+        .map_err(|_| BridgeError::InvalidGeneratedDeclaration)?;
+    let declarations = module.declarations();
+    let base_len = base.declarations().len();
+    if declarations.len() != base_len + names.len()
+        || !declarations[base_len..]
+            .iter()
+            .zip(names)
+            .all(|(declaration, expected)| {
+                matches!(
+                    declaration,
+                    kernel::SurfaceDeclaration::Transparent { name, .. }
+                        if name.as_str() == expected
+                )
+            })
+    {
+        return Err(BridgeError::InvalidGeneratedDeclaration);
+    }
+
+    Ok(kernel::compile_and_check_surface(source.as_bytes())?)
 }
 
 #[cfg(test)]
