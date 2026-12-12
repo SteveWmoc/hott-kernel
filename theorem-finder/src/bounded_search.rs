@@ -534,13 +534,8 @@ pub fn search_common_reduct(
     declaration_name: &str,
     candidate: &EquationCandidate,
     limits: RewriteSearchLimits,
- ) -> Result<CommonReductResult, BridgeError> {
-    search_with_lemmas(
-        declaration_name,
-        candidate,
-        limits,
-        &LemmaLibrary::default(),
-    )
+) -> Result<CommonReductResult, BridgeError> {
+    search_with_lemmas(declaration_name, candidate, limits, &LemmaLibrary::default())
 }
 
 /// Two-sided search over the base axioms and independently checked lemmas.
@@ -625,8 +620,12 @@ pub fn search_with_lemmas(
                 let right_steps = right_path.len();
                 steps.extend(right_path.into_iter().rev().map(reverse_step));
                 let proof_term = render_path(candidate, &steps, library);
-                let core =
-                    check_candidate_with_library(declaration_name, candidate, &proof_term, library)?;
+                let core = check_candidate_with_library(
+                    declaration_name,
+                    candidate,
+                    &proof_term,
+                    library,
+                )?;
                 let (dependencies, lemma_uses) = path_dependencies(&steps, library);
 
                 return Ok(CommonReductResult::Proved {
