@@ -120,7 +120,11 @@ impl LemmaLibrary {
         }
 
         let candidate = candidate.canonicalize_variables();
-        if let Some(index) = self.lemmas.iter().position(|lemma| lemma.candidate == candidate) {
+        if let Some(index) = self
+            .lemmas
+            .iter()
+            .position(|lemma| lemma.candidate == candidate)
+        {
             return Ok(Some(index));
         }
 
@@ -168,8 +172,14 @@ mod tests {
     fn discovers_deduplicates_and_preserves_provenance() {
         let mut library = LemmaLibrary::default();
         let limits = RewriteSearchLimits::default();
-        assert_eq!(library.discover(&left_identity(7), limits).unwrap(), Some(0));
-        assert_eq!(library.discover(&left_identity(2), limits).unwrap(), Some(0));
+        assert_eq!(
+            library.discover(&left_identity(7), limits).unwrap(),
+            Some(0)
+        );
+        assert_eq!(
+            library.discover(&left_identity(2), limits).unwrap(),
+            Some(0)
+        );
         let lemma = &library.lemmas()[0];
         assert_eq!(lemma.candidate(), &left_identity(0));
         assert_eq!(lemma.name(), "retained_lemma_0");
@@ -188,7 +198,10 @@ mod tests {
     fn reuses_instantiated_lemma_inside_a_larger_term() {
         let mut library = LemmaLibrary::default();
         let limits = RewriteSearchLimits::default();
-        assert_eq!(library.discover(&left_identity(0), limits).unwrap(), Some(0));
+        assert_eq!(
+            library.discover(&left_identity(0), limits).unwrap(),
+            Some(0)
+        );
         let second = EquationCandidate::new(Term::Var(0), mul(Term::One, Term::Var(0))).unwrap();
         assert_eq!(library.discover(&second, limits).unwrap(), Some(1));
 
@@ -236,7 +249,10 @@ mod tests {
             max_steps: 2,
             ..RewriteSearchLimits::default()
         };
-        assert_eq!(library.discover(&left_identity(0), limits).unwrap(), Some(0));
+        assert_eq!(
+            library.discover(&left_identity(0), limits).unwrap(),
+            Some(0)
+        );
         let goal = EquationCandidate::new(
             mul(Term::Var(0), Term::Var(1)),
             mul(add(Term::Zero, Term::Var(0)), add(Term::Zero, Term::Var(1))),
@@ -294,12 +310,9 @@ mod tests {
         let goal = left_identity(0);
         let proof = "(ref retained_lemma_0)";
         assert!(check_candidate_with_library("safe", &goal, proof, &library).is_ok());
-        assert!(
-            check_candidate_with_library("retained_lemma_0", &goal, proof, &library).is_err()
-        );
+        assert!(check_candidate_with_library("retained_lemma_0", &goal, proof, &library).is_err());
         assert!(check_candidate_with_library("bad name", &goal, proof, &library).is_err());
-        let injected =
-            "(ref zeroA))\n(postulate invented (id (ref A) (ref zeroA) (ref oneA)))\n;";
+        let injected = "(ref zeroA))\n(postulate invented (id (ref A) (ref zeroA) (ref oneA)))\n;";
         assert!(check_candidate_with_library("safe", &goal, injected, &library).is_err());
         let false_goal = EquationCandidate::new(Term::Zero, Term::One).unwrap();
         assert!(check_candidate_with_library("safe", &false_goal, proof, &library).is_err());
