@@ -535,7 +535,12 @@ pub fn search_common_reduct(
     candidate: &EquationCandidate,
     limits: RewriteSearchLimits,
 ) -> Result<CommonReductResult, BridgeError> {
-    search_with_lemmas(declaration_name, candidate, limits, &LemmaLibrary::default())
+    search_with_lemmas(
+        declaration_name,
+        candidate,
+        limits,
+        &LemmaLibrary::default(),
+    )
 }
 
 /// Two-sided search over the base axioms and independently checked lemmas.
