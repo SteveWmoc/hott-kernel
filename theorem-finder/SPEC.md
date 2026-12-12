@@ -76,8 +76,18 @@ or proof generation is trusted for logical validity.
    path lengths, total expansions, dependencies and checked artifact size.
    The depth-one benchmark targets 42/42 checked identities, compared to
    15/42 direct and 33/42 one-sided; nine additional identities meet at zero.
-6. Measure whether retained discovered lemmas reduce proof-search cost on a
-   held-out bounded frontier.
+6. Retain independently checked discoveries as transparent declarations in an
+   append-only, in-memory library, deduplicated by canonical variable renaming.
+   Each retained proof is discovered against the original axioms; lemma rules
+   generalize all universally bound variables, preserving repeated-variable
+   constraints and binder order. Reuse requires a fresh check of the complete
+   module, including the original theory, retained proofs, and target theorem.
+   Count lemma applications as graph edges and report their usage separately
+   from the union of underlying axiom dependencies. Keep the original search
+   available as the empty-library control. Measure coverage and total cost on a
+   held-out bounded frontier in a subsequent experiment. Whole-module checked
+   artifact size includes unused retained declarations; it is not a measure of
+   the final proof alone.
 7. Only after the baseline works, introduce best-first search, module selection,
    MCTS, and learned policy/value functions.
 
