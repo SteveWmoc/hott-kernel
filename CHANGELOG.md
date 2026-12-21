@@ -7,6 +7,10 @@ are recorded here.
 
 ### Added
 
+- Defined mere propositions and sets at universe zero. Proved that contractible
+  types are propositions and sets, inhabited propositions are contractible,
+  and every proposition is a set.
+
 - Defined universe-zero contractibility with explicit constructor and
   projections, proved contractibility of unit and of identity types in a
   contractible type, and added exact foundation audits and generic
