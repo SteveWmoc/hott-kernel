@@ -236,3 +236,15 @@ itself is a proposition in frozen Core v0.1. Generic computation regressions
 pin constructor projections, the canonical path formula, the reflexive
 branch of the path contraction, both identity-type witness projections,
 and the unit example at reflexivity.
+
+## Mere propositions and sets
+
+At universe zero, `is_prop A` supplies a path between any two points of A.
+`is_set A` says each identity type of A is a mere proposition.
+`contr_is_prop` uses the canonical path through the center.
+`contr_is_set` applies this result to each contractible identity type.
+
+Given `h : is_prop A` and `x : A`, `inhabited_prop_is_contr` chooses x
+as center with contraction h(x). In `prop_is_set` the first endpoint x
+provides this inhabitant locally. The theorem therefore also covers empty
+propositions. No global uniqueness of identity proofs is assumed.

@@ -11,7 +11,7 @@ fn path_algebra_u0_checks_without_postulates_or_extensions() {
     let audit = check_and_extract_audit(&mut module).expect("checked path library must audit");
 
     let declarations = audit.declarations();
-    assert_eq!(declarations.len(), 63);
+    assert_eq!(declarations.len(), 69);
 
     let inverse = &declarations[0];
     assert_eq!(inverse.display_name(), "path_inverse");
@@ -1428,6 +1428,55 @@ fn path_algebra_u0_checks_without_postulates_or_extensions() {
     for foundation in [declaration.direct(), declaration.transitive()] {
         assert!(foundation.extensions().is_empty());
         assert!(foundation.postulates().is_empty());
+    }
+
+    use KernelFeature::{Identity, Pi, Sigma, Universe};
+    let paths = &[Identity, Pi, Universe][..];
+    let functions = &[Pi, Universe][..];
+    let pairs = &[Identity, Pi, Sigma, Universe][..];
+    let expected = [
+        ("is_prop", paths, paths, &[][..], &[][..]),
+        ("is_set", paths, paths, &[63], &[63]),
+        (
+            "contr_is_prop",
+            functions,
+            pairs,
+            &[55, 60, 63],
+            &[0, 2, 55, 57, 58, 60, 63],
+        ),
+        (
+            "inhabited_prop_is_contr",
+            functions,
+            pairs,
+            &[55, 56, 63],
+            &[55, 56, 63],
+        ),
+        (
+            "contr_is_set",
+            paths,
+            pairs,
+            &[55, 62, 64, 65],
+            &[0, 2, 14, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65],
+        ),
+        (
+            "prop_is_set",
+            functions,
+            pairs,
+            &[63, 64, 66, 67],
+            &[0, 2, 14, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67],
+        ),
+    ];
+    for (decl, (name, direct, all, deps, closure)) in declarations[63..].iter().zip(expected) {
+        assert_eq!(decl.display_name(), name);
+        assert_eq!(decl.kind(), AuditDeclarationKind::Transparent);
+        assert_eq!(decl.direct().kernel_features(), direct);
+        assert_eq!(decl.transitive().kernel_features(), all);
+        assert_eq!(decl.direct().declarations(), deps);
+        assert_eq!(decl.transitive().declarations(), closure);
+        for foundation in [decl.direct(), decl.transitive()] {
+            assert!(foundation.extensions().is_empty());
+            assert!(foundation.postulates().is_empty());
+        }
     }
 }
 
@@ -4797,6 +4846,44 @@ fn contractible_types_and_identity_types_compute() {
     (id (id unit star star) (refl star) (refl star))
     (app
       (app (app (app (app (ref contr_path_to) unit) (ref unit_is_contr)) star) star)
+      (refl star))
+    (refl (refl star)))
+  (refl (refl (refl star))))
+
+(transparent prop_center_computes
+  (pi A (universe 0)
+    (pi h (app (ref is_prop) (ref A))
+      (pi x (ref A)
+        (id (ref A)
+          (app (app (ref contr_center) (ref A))
+            (app (app (app (ref inhabited_prop_is_contr) (ref A)) (ref h)) (ref x)))
+          (ref x)))))
+  (lam A (lam h (lam x (refl (ref x))))))
+
+(transparent unit_prop
+  (app (ref is_prop) unit)
+  (app (app (ref contr_is_prop) unit) (ref unit_is_contr)))
+
+(transparent unit_prop_computes
+  (id (id unit star star) (app (app (ref unit_prop) star) star) (refl star))
+  (refl (refl star)))
+
+(transparent contr_is_set_computes
+  (id (id (id unit star star) (refl star) (refl star))
+    (app
+      (app
+        (app (app (app (app (ref contr_is_set) unit) (ref unit_is_contr)) star) star)
+        (refl star))
+      (refl star))
+    (refl (refl star)))
+  (refl (refl (refl star))))
+
+(transparent prop_is_set_computes
+  (id (id (id unit star star) (refl star) (refl star))
+    (app
+      (app
+        (app (app (app (app (ref prop_is_set) unit) (ref unit_prop)) star) star)
+        (refl star))
       (refl star))
     (refl (refl star)))
   (refl (refl (refl star))))

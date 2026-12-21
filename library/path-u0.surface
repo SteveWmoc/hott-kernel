@@ -5619,3 +5619,58 @@
                   (app (app (app (ref contr_path_to) (ref A)) (ref witness)) (ref x))
                   (ref y))
                 (ref p)))))))))
+
+; Mere propositions and sets at universe zero.
+(transparent is_prop
+  (pi A (universe 0) (universe 0))
+  (lam A (pi x (ref A) (pi y (ref A) (id (ref A) (ref x) (ref y))))))
+
+(transparent is_set
+  (pi A (universe 0) (universe 0))
+  (lam A
+    (pi x (ref A)
+      (pi y (ref A)
+        (app (ref is_prop) (id (ref A) (ref x) (ref y)))))))
+
+(transparent contr_is_prop
+  (pi A (universe 0)
+    (pi witness (app (ref is_contr) (ref A)) (app (ref is_prop) (ref A))))
+  (lam A (lam witness (app (app (ref contr_path) (ref A)) (ref witness)))))
+
+(transparent inhabited_prop_is_contr
+  (pi A (universe 0)
+    (pi h (app (ref is_prop) (ref A))
+      (pi x (ref A) (app (ref is_contr) (ref A)))))
+  (lam A
+    (lam h
+      (lam x
+        (app (app (app (ref contr_intro) (ref A)) (ref x)) (app (ref h) (ref x)))))))
+
+(transparent contr_is_set
+  (pi A (universe 0)
+    (pi witness (app (ref is_contr) (ref A)) (app (ref is_set) (ref A))))
+  (lam A
+    (lam witness
+      (lam x
+        (lam y
+          (app
+            (app (ref contr_is_prop) (id (ref A) (ref x) (ref y)))
+            (app
+              (app (app (app (ref contr_identity_type) (ref A)) (ref witness)) (ref x))
+              (ref y))))))))
+
+; The first endpoint supplies the inhabitant locally.
+(transparent prop_is_set
+  (pi A (universe 0)
+    (pi h (app (ref is_prop) (ref A)) (app (ref is_set) (ref A))))
+  (lam A
+    (lam h
+      (lam x
+        (lam y
+          (app
+            (app
+              (app
+                (app (ref contr_is_set) (ref A))
+                (app (app (app (ref inhabited_prop_is_contr) (ref A)) (ref h)) (ref x)))
+              (ref x))
+            (ref y)))))))
